@@ -8,6 +8,11 @@ class FavoriteProvider extends ChangeNotifier {
   bool isFavorite(String name) =>
       _favorites.contains(name);
 
+  void clearAll() {
+    _favorites.clear();
+    notifyListeners();
+  }
+
   void toggle(String name) {
     if (_favorites.contains(name)) {
       _favorites.remove(name);

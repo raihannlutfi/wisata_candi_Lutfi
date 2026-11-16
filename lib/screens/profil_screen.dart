@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-// TODO: Pastikan untuk mengimport file SignInScreen & AuthProvider Anda di sini
-import 'Sign_in_screen.dart';
-import '../providers/auth_provider.dart';
 import '../providers/favorite_provider.dart';
+import '../providers/auth_provider.dart';
+import 'Sign_in_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -13,31 +12,28 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  // TODO 1: Hapus bool isSignedIn dan setState lama (Sudah Dihapus)
-  // Data fullName tetap dipertahankan secara lokal jika tidak ada di AuthProvider Anda
-  String fullName = 'Muhammad Rachmadi';
+  String fullName = 'Pengguna';
 
   @override
   Widget build(BuildContext context) {
-    // Menggunakan AuthProvider secara reaktif di dalam build()
+    final favoriteCount = context.watch<FavoriteProvider>().count;
     final auth = context.watch<AuthProvider>();
-    final favoriteProvider = context.watch<FavoriteProvider>();
+    final displayName = auth.isSignedIn ? auth.username : 'Belum login';
 
     return Scaffold(
       body: Stack(
         children: [
-          // Latar ungu di bagian atas
+          // Background ungu bagian atas
           Container(
             height: 200,
             width: double.infinity,
             color: Colors.deepPurple,
           ),
-          // Isi Layar Utama
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16.0),
             child: Column(
               children: [
-                // TODO 2: ProfileHeader (foto profil dan ikon kamera)
+                // Header Foto Profil
                 Align(
                   alignment: Alignment.topCenter,
                   child: Padding(
@@ -58,9 +54,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         if (auth.isSignedIn)
                           IconButton(
                             onPressed: () {},
-                            icon: const Icon(
+                            icon: Icon(
                               Icons.camera_alt,
-                              color: Colors.deepPurple,
+                              color: Colors.deepPurple[50],
                             ),
                           ),
                       ],
@@ -69,8 +65,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
                 const SizedBox(height: 20),
 
-                // TODO 3: ProfileInfo (info pengguna: Pengguna, Nama, Favorit)
-                // Baris 1: Pengguna
+                // Baris 1: Pengguna (Username dari AuthProvider)
                 Row(
                   children: [
                     SizedBox(
@@ -79,16 +74,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         children: [
                           Icon(Icons.lock, color: Colors.amber),
                           SizedBox(width: 8),
-                          Text(
-                            'Pengguna',
-                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                          ),
+                          Text('Pengguna', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                         ],
                       ),
                     ),
                     Expanded(
                       child: Text(
-                        ': ${auth.isSignedIn ? "Name" : ''}',
+                        ': $displayName',
                         style: const TextStyle(fontSize: 18),
                       ),
                     ),
@@ -107,16 +99,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         children: [
                           Icon(Icons.person, color: Colors.blue),
                           SizedBox(width: 8),
-                          Text(
-                            'Nama',
-                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                          ),
+                          Text('Nama', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                         ],
                       ),
                     ),
                     Expanded(
                       child: Text(
-                        ': ${auth.isSignedIn ? fullName : ''}',
+                        ': ${auth.isSignedIn ? displayName : fullName}',
                         style: const TextStyle(fontSize: 18),
                       ),
                     ),
@@ -127,7 +116,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Divider(color: Colors.deepPurple[100]),
                 const SizedBox(height: 4),
 
-                // Baris 3: Favorit
+                // Baris 3: Favorit (Membaca jumlah favorit dari FavoriteProvider)
                 Row(
                   children: [
                     SizedBox(
@@ -136,16 +125,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         children: [
                           Icon(Icons.favorite, color: Colors.red),
                           SizedBox(width: 8),
-                          Text(
-                            'Favorit',
-                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                          ),
+                          Text('Favorit', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                         ],
                       ),
                     ),
                     Expanded(
                       child: Text(
-                        ': ',
+                        ': ${favoriteCount > 0 ? favoriteCount : 0}',
                         style: const TextStyle(fontSize: 18),
                       ),
                     ),
@@ -155,20 +141,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Divider(color: Colors.deepPurple[100]),
                 const SizedBox(height: 20),
 
-                // TODO 4 & Instruksi 2: ProfileActions (Tombol Sign In / Sign Out)
+                // Tombol Sign Out / Sign In
                 auth.isSignedIn
-                    ? ElevatedButton(
-                  onPressed: () => context.read<AuthProvider>().signOut(),
+                    ? TextButton(
+                  onPressed: () {
+                    context.read<AuthProvider>().signOut();
+                    context.read<FavoriteProvider>().clearAll();
+                  },
                   child: const Text('Sign Out'),
                 )
-                    : ElevatedButton(
+                    : TextButton(
                   onPressed: () {
-                    // Membuka SignInScreen menggunakan Navigator.push
                     Navigator.push(
                       context,
-                      MaterialPageRoute(
-                        builder: (context) =>  SignInScreen(), // Sesuaikan dengan nama class SignInScreen Anda
-                      ),
+                      MaterialPageRoute(builder: (context) => const SignInScreen()),
                     );
                   },
                   child: const Text('Sign In'),
