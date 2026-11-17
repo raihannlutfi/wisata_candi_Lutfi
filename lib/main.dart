@@ -1,35 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:wisata_candi/providers/favorite_provider.dart';
-import 'package:wisata_candi/providers/auth_provider.dart';
 import 'package:wisata_candi/screens/home_screen.dart';
 
 void main() {
   runApp(
-    MultiProvider(
-      providers: [
-        ChangeNotifierProvider(create: (_) => FavoriteProvider()),
-        ChangeNotifierProvider(create: (_) => AuthProvider()),
-      ],
-      child: const MyApp(),
+    const MaterialApp(
+      title: 'Interaction',
+      debugShowCheckedModeBanner: false,
+      home: HomeScreen(),
     ),
   );
-}
-
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Wisata Candi',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-        useMaterial3: true,
-      ),
-      // home: DetailScreen(candi: candiList[0]),
-      home: const HomeScreen(),
-    );
-  }
 }
