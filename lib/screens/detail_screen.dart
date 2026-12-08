@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../providers/favorite_provider.dart';
-import 'package:wisata_candi/models/candi.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+
+import 'package:wisata_candi/models/candi.dart';
+import '../providers/auth_provider.dart';
+import '../providers/favorite_provider.dart';
 
 class DetailScreen extends StatelessWidget {
   final Candi candi;
@@ -10,7 +12,6 @@ class DetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 1. Membaca status favorit dari FavoriteProvider
     final isFav = context.watch<FavoriteProvider>().isFavorite(candi.name);
 
     return Scaffold(
@@ -20,20 +21,21 @@ class DetailScreen extends StatelessWidget {
             // DetailHeader
             Stack(
               children: [
-                // 1. Gambar utama
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(20),
-                    child: Image.asset(
-                      candi.imageAsset,
-                      width: double.infinity,
-                      height: 300,
-                      fit: BoxFit.cover,
+                  child: Hero(
+                    tag: candi.imageAsset,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(20),
+                      child: Image.asset(
+                        candi.imageAsset,
+                        width: double.infinity,
+                        height: 300,
+                        fit: BoxFit.cover,
+                      ),
                     ),
                   ),
                 ),
-                // 2. Tombol back
                 Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
@@ -46,7 +48,9 @@ class DetailScreen extends StatelessWidget {
                     ),
                     child: IconButton(
                       onPressed: () {
-                        Navigator.pop(context); // Navigasi kembali ke layar sebelumnya
+                        if (Navigator.canPop(context)) {
+                          Navigator.pop(context);
+                        }
                       },
                       icon: const Icon(Icons.arrow_back),
                     ),
@@ -62,33 +66,40 @@ class DetailScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const SizedBox(height: 16),
-
-                  // Info atas: nama + favorit
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        candi.name,
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
+                      Expanded(
+                        child: Text(
+                          candi.name,
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
-                      // 2. Tombol Favorit terhubung ke Provider
                       IconButton(
                         onPressed: () {
+                          final signedIn =
+                              context.read<AuthProvider>().isSignedIn;
+                          if (!signedIn) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Silakan sign in terlebih dahulu'),
+                              ),
+                            );
+                            Navigator.pushNamed(context, '/signin');
+                            return;
+                          }
                           context.read<FavoriteProvider>().toggle(candi.name);
                         },
                         icon: Icon(
                           isFav ? Icons.favorite : Icons.favorite_border,
                           color: isFav ? Colors.red : null,
                         ),
-
                       ),
                     ],
                   ),
-
-                  // Info tengah
                   const SizedBox(height: 16),
                   Row(
                     children: [
@@ -101,7 +112,7 @@ class DetailScreen extends StatelessWidget {
                           style: TextStyle(fontWeight: FontWeight.bold),
                         ),
                       ),
-                      Text(': ${candi.location}'),
+                      Expanded(child: Text(': ${candi.location}')),
                     ],
                   ),
                   Row(
@@ -132,19 +143,12 @@ class DetailScreen extends StatelessWidget {
                       Text(': ${candi.type}'),
                     ],
                   ),
-
-                  // Pemisah
                   const SizedBox(height: 16),
                   Divider(color: Colors.deepPurple.shade100),
                   const SizedBox(height: 16),
-
-                  // Info bawah
                   const Text(
                     'Deskripsi',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 16),
                   Text(candi.description),
@@ -161,10 +165,7 @@ class DetailScreen extends StatelessWidget {
                   Divider(color: Colors.deepPurple.shade100),
                   const Text(
                     'Galeri',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 10),
                   SizedBox(
@@ -176,7 +177,48 @@ class DetailScreen extends StatelessWidget {
                         return Padding(
                           padding: const EdgeInsets.only(right: 8),
                           child: GestureDetector(
-                            onTap: () {},
+                            onTap: () {
+                              showDialog(
+                                context: context,
+                                builder: (context) => Dialog(
+                                  backgroundColor: Colors.transparent,
+                                  insetPadding: const EdgeInsets.all(16),
+                                  child: Stack(
+                                    alignment: Alignment.topRight,
+                                    children: [
+                                      ClipRRect(
+                                        borderRadius: BorderRadius.circular(16),
+                                        child: InteractiveViewer(
+                                          child: CachedNetworkImage(
+                                            imageUrl: candi.imageUrls[index],
+                                            fit: BoxFit.contain,
+                                            placeholder: (context, url) =>
+                                                const SizedBox(
+                                              height: 200,
+                                              child: Center(
+                                                child:
+                                                    CircularProgressIndicator(),
+                                              ),
+                                            ),
+                                            errorWidget:
+                                                (context, url, error) =>
+                                                    const Icon(Icons.error),
+                                          ),
+                                        ),
+                                      ),
+                                      IconButton(
+                                        onPressed: () =>
+                                            Navigator.pop(context),
+                                        icon: const Icon(
+                                          Icons.close,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
                             child: Container(
                               decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(12),
@@ -198,7 +240,7 @@ class DetailScreen extends StatelessWidget {
                                     color: Colors.deepPurple[50],
                                   ),
                                   errorWidget: (context, url, error) =>
-                                  const Icon(Icons.error),
+                                      const Icon(Icons.error),
                                 ),
                               ),
                             ),

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
+import '../providers/favorite_provider.dart';
+import '../utils/crypto_helper.dart';
 
 class SignInScreen extends StatefulWidget {
   const SignInScreen({super.key});
@@ -12,43 +14,78 @@ class SignInScreen extends StatefulWidget {
 }
 
 class _SignInScreenState extends State<SignInScreen> {
-  // TODO: 1. Deklarasikan variabel
   final TextEditingController _usernameController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
 
   String _errorText = '';
   bool _obscurePassword = true;
 
-  // Fungsi sign in
-  void _signIn() {
-    final name = _usernameController.text.trim();
-    if (name.isNotEmpty) {
-      context.read<AuthProvider>().signIn(name); // Simpan nama ke AuthProvider
-      Navigator.pop(context); // Kembali ke halaman profil
+  Future<void> _signIn() async {
+    final String username = _usernameController.text.trim();
+    final String password = _passwordController.text.trim();
+
+    if (username.isEmpty || password.isEmpty) {
+      setState(() {
+        _errorText = 'Nama pengguna dan kata sandi harus diisi';
+      });
+      return;
+    }
+
+    // Ambil data dari SharedPreferences dan dekripsi
+    final data = await CryptoHelper.readUser();
+
+    if (data == null) {
+      setState(() {
+        _errorText =
+            'Akun belum terdaftar atau data tidak valid. Silakan daftar terlebih dahulu';
+      });
+      return;
+    }
+
+    final decryptedUsername = data['username'];
+    final decryptedPassword = data['password'];
+    final decryptedName = data['fullname'] ?? '';
+
+    if (username == decryptedUsername && password == decryptedPassword) {
+      if (!mounted) return;
+      setState(() {
+        _errorText = '';
+      });
+
+      await context.read<AuthProvider>().signIn(username, decryptedName);
+      if (!mounted) return;
+      await context.read<FavoriteProvider>().load();
+      if (!mounted) return;
+
+      // Hapus semua halaman di tumpukan, kembali ke '/'
+      Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
     } else {
       setState(() {
-        _errorText = 'Nama pengguna tidak boleh kosong';
+        _errorText = 'Nama pengguna atau kata sandi salah';
       });
     }
   }
 
   @override
+  void dispose() {
+    _usernameController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // TODO: 2. Pasang AppBar
       appBar: AppBar(title: const Text('Sign In')),
-      // TODO: 3. Pasang body
       body: Center(
         child: SingleChildScrollView(
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Form(
               child: Column(
-                // TODO: 4. Atur alignment
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  // TODO: 5. Pasang TextFormField nama pengguna
                   TextFormField(
                     controller: _usernameController,
                     decoration: const InputDecoration(
@@ -57,18 +94,14 @@ class _SignInScreenState extends State<SignInScreen> {
                     ),
                   ),
                   const SizedBox(height: 20),
-
-                  // TODO: 6. Pasang TextFormField kata sandi
-
                   TextFormField(
                     controller: _passwordController,
                     decoration: InputDecoration(
                       labelText: 'Kata Sandi',
                       errorText: _errorText.isNotEmpty ? _errorText : null,
+                      errorMaxLines: 3,
                       border: const OutlineInputBorder(),
-
-                      suffixIcon: _passwordController.text.isNotEmpty
-                          ? IconButton(
+                      suffixIcon: IconButton(
                         onPressed: () {
                           setState(() {
                             _obscurePassword = !_obscurePassword;
@@ -79,25 +112,16 @@ class _SignInScreenState extends State<SignInScreen> {
                               ? Icons.visibility_off
                               : Icons.visibility,
                         ),
-                      )
-                          : null,
+                      ),
                     ),
                     obscureText: _obscurePassword,
-                    onChanged: (value) {
-                      setState(() {});
-                    },
                   ),
-
                   const SizedBox(height: 20),
-
-                  // TODO: 7. Pasang ElevatedButton Sign In
                   ElevatedButton(
                     onPressed: _signIn,
                     child: const Text('Sign In'),
                   ),
                   const SizedBox(height: 10),
-
-                  // TODO: 8. Pasang TextButton Sign Up / RichText
                   RichText(
                     text: TextSpan(
                       text: 'Belum punya akun? ',
@@ -112,7 +136,10 @@ class _SignInScreenState extends State<SignInScreen> {
                             color: Colors.blue,
                             decoration: TextDecoration.underline,
                           ),
-                          recognizer: TapGestureRecognizer()..onTap = () {},
+                          recognizer: TapGestureRecognizer()
+                            ..onTap = () {
+                              Navigator.pushNamed(context, '/signup');
+                            },
                         ),
                       ],
                     ),

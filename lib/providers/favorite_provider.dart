@@ -1,24 +1,39 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class FavoriteProvider extends ChangeNotifier {
   final Set<String> _favorites = {};
 
+  Set<String> get favorites => _favorites;
   int get count => _favorites.length;
 
-  bool isFavorite(String name) =>
-      _favorites.contains(name);
+  bool isFavorite(String candiName) => _favorites.contains(candiName);
 
-  void clearAll() {
-    _favorites.clear();
+  Future<void> load() async {
+    final prefs = await SharedPreferences.getInstance();
+    _favorites
+      ..clear()
+      ..addAll(prefs.getStringList('favorites') ?? []);
     notifyListeners();
   }
 
-  void toggle(String name) {
-    if (_favorites.contains(name)) {
-      _favorites.remove(name);
+  Future<void> _save() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList('favorites', _favorites.toList());
+  }
+
+  void toggle(String candiName) {
+    if (_favorites.contains(candiName)) {
+      _favorites.remove(candiName);
     } else {
-      _favorites.add(name);
+      _favorites.add(candiName);
     }
+    notifyListeners();
+    _save();
+  }
+
+  void clearAll() {
+    _favorites.clear();
     notifyListeners();
   }
 }
