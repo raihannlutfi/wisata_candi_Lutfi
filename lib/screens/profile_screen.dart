@@ -144,7 +144,7 @@ class ProfileScreen extends StatelessWidget {
             Expanded(
               child: Text(': $value', style: const TextStyle(fontSize: 18)),
             ),
-            if (trailing != null) trailing,
+            ?trailing,
           ],
         ),
         const SizedBox(height: 4),
